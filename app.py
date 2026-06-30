@@ -9,12 +9,15 @@
     2. Chain of Thought (CoT) - How step-by-step thinking helps AI solve problems
     3. Structured Data Extraction - How to turn messy text into organized JSON
     
-    The app runs completely OFFLINE using Ollama with the gemma4:12b-mlx model.
+    The app supports multiple AI models:
+    - gemma4:12b-mlx: Fast, runs locally on your Mac
+    - gemma4:31b-cloud: More powerful cloud-based model
     
     To run this app:
         1. Make sure Ollama is running: open Terminal and type 'ollama serve'
         2. Open another terminal and run: streamlit run app.py
         3. Your browser will open automatically with the app!
+        4. Choose your model from the sidebar dropdown!
 
     Author: Educational Demo for Session 10
 =============================================================================
@@ -43,12 +46,23 @@ st.set_page_config(
 )
 
 # =============================================================================
-# CONSTANTS - Values we'll use throughout the app
+# CONSTANTS - Available models for the app
 # =============================================================================
 
-# This is the AI model we'll use for all demonstrations
-# "gemma4:12b-mlx" is a powerful open-source model that runs locally on your Mac
-MODEL_NAME = "gemma4:12b-mlx"
+# List of available models that students can choose from
+# Each model has different characteristics (size, speed, capability)
+AVAILABLE_MODELS = {
+    "gemma4:12b-mlx": {
+        "name": "Gemma 4 12B (Local)",
+        "description": "Fast, runs locally on your Mac. Great for quick demos!",
+        "type": "local"
+    },
+    "gemma4:31b-cloud": {
+        "name": "Gemma 4 31B (Cloud)",
+        "description": "More powerful cloud model. Slower but more capable.",
+        "type": "cloud"
+    }
+}
 
 # =============================================================================
 # HELPER FUNCTION: Call the AI Model
@@ -83,10 +97,14 @@ def call_ollama(prompt: str, system_message: str = None) -> str:
     messages.append({"role": "user", "content": prompt})
     
     try:
+        # Get the selected model from session_state
+        # This allows users to switch models on the fly
+        model = st.session_state.get("selected_model", "gemma4:12b-mlx")
+        
         # Send the messages to Ollama and get a response
         # The chat function sends a conversation to the AI model
         response = ollama.chat(
-            model=MODEL_NAME,  # Which AI model to use
+            model=model,  # Which AI model to use (user-selected)
             messages=messages  # The conversation to send
         )
         
@@ -101,13 +119,47 @@ def call_ollama(prompt: str, system_message: str = None) -> str:
 
 
 # =============================================================================
-# SIDEBAR NAVIGATION - Create the tabs for our app
+# SIDEBAR - Model Selection & Navigation
 # =============================================================================
 
 # The sidebar is the menu on the left side of the screen
-# We use it to let students navigate between the 3 learning modules
-st.sidebar.title("  Learning Modules")
-st.sidebar.write("Choose a topic to explore:")
+st.sidebar.title("  LLM Concepts App")
+
+# --- MODEL SELECTION ---
+# Let students choose which AI model to use for the demonstrations
+st.sidebar.write("**  Choose a Model:**")
+st.sidebar.write("Different models have different strengths:")
+
+# Create a dropdown to select the model
+# The model_name is stored in session_state so it persists across interactions
+if "selected_model" not in st.session_state:
+    st.session_state.selected_model = "gemma4:12b-mlx"
+
+# Model selection dropdown
+selected_model_key = st.sidebar.selectbox(
+    "Select AI Model:",
+    options=list(AVAILABLE_MODELS.keys()),
+    format_func=lambda x: AVAILABLE_MODELS[x]["name"],
+    index=0,  # Default to first option (gemma4:12b-mlx)
+    help="Choose which AI model to use for demonstrations"
+)
+
+# Store the selected model in session_state
+st.session_state.selected_model = selected_model_key
+
+# Show info about the selected model
+model_info = AVAILABLE_MODELS[selected_model_key]
+if model_info["type"] == "local":
+    st.sidebar.success(f"  {model_info['name']}")
+    st.sidebar.caption(f" {model_info['description']}")
+else:
+    st.sidebar.info(f"☁️ {model_info['name']}")
+    st.sidebar.caption(f" {model_info['description']}")
+
+st.sidebar.markdown("---")
+
+# --- TAB NAVIGATION ---
+st.sidebar.write("**  Choose a Topic:**")
 
 # Create 3 tabs - one for each concept we're teaching
 # Tabs are like chapters in a textbook - each one covers a different topic
@@ -438,8 +490,11 @@ Biography:
                 # instructor patches the Ollama client to output Pydantic models
                 # It's like giving the AI a form and saying "fill this out!"
                 
-                # Create an instructor-patched client pointing to our local Ollama
-                client = instructor.from_provider(f"ollama/{MODEL_NAME}")
+                # Get the selected model from session_state
+                model = st.session_state.get("selected_model", "gemma4:12b-mlx")
+                
+                # Create an instructor-patched client pointing to our Ollama
+                client = instructor.from_provider(f"ollama/{model}")
                 
                 # The magic happens here!
                 # We call the AI with our Pydantic model as the "response_model"
@@ -500,13 +555,17 @@ Biography:
 # FOOTER - Add some helpful info at the bottom
 # =============================================================================
 
+# Get the currently selected model for display
+current_model = st.session_state.get("selected_model", "gemma4:12b-mlx")
+model_display = AVAILABLE_MODELS[current_model]["name"]
+
 st.sidebar.markdown("---")
-st.sidebar.write("""
+st.sidebar.write(f"""
 **  Need help?**
-- Make sure Ollama is running
-- Check that `gemma4:12b-mlx` is installed
+- Make sure Ollama is running (for local models)
+- Check that models are installed: `ollama list`
 - Try restarting the app
 
-**  Model:** gemma4:12b-mlx
-**  Engine:** Ollama (local)
+**  Current Model:** {model_display}
+**  Engine:** Ollama
 """)
