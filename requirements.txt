@@ -1,0 +1,20 @@
+# LLM Concepts Educational App - Dependencies
+# ============================================
+# This file lists all the Python packages needed to run our educational app.
+# Install them with: pip install -r requirements.txt
+
+# Streamlit - The web framework that lets us build interactive UIs with Python
+# We use it to create the tabs, buttons, text areas, and display areas
+streamlit>=1.30.0
+
+# Ollama - Python client for Ollama (local LLM inference engine)
+# This lets us send prompts to our local AI model (gemma4:12b-mlx)
+ollama>=0.4.0
+
+# Instructor - Library for structured data extraction from LLMs
+# It helps us get clean, validated JSON from the AI instead of messy text
+instructor>=1.0.0
+
+# Pydantic - Data validation library
+# We use it to define the shape of data we expect from the AI (like a form)
+pydantic>=2.0.0
